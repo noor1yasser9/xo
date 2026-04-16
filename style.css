@@ -1,0 +1,4 @@
+.board__status--result {
+  font-size: 1.15rem;  font-weight: 800;
+  animation: status-result 0.45s var(--ease-spring) both;
+}
