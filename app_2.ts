@@ -1,50 +1,46 @@
-// tic-tac-toe/tic-tac-toe.service.ts
+// tic-tac-toe/tic-tac-toe.service.ts — داخل move()
 
-/**
- * يفحص جميع خطوط الفوز الثمانية ويُعيد نتيجة الفحص.
- *
- * ┌─────┬─────┬─────┐
- * │ 0,0 │ 0,1 │ 0,2 │  ← صف 0 (أفقي)
- * ├─────┼─────┼─────┤
- * │ 1,0 │ 1,1 │ 1,2 │  ← صف 1 (أفقي)
- * ├─────┼─────┼─────┤
- * │ 2,0 │ 2,1 │ 2,2 │  ← صف 2 (أفقي)
- * └─────┴─────┴─────┘
- *   ↑     ↑     ↑
- * عمود  عمود  عمود + قطران
- *   0     1     2
- *
- * الخوارزمية لكل خط:
- *  1. اقرأ قيمة الخلية الأولى — إذا كانت null تجاوز الخط
- *  2. قارن الخلية الثانية والثالثة بالأولى
- *  3. إذا تطابقت الثلاث → فائز وُجد
- *
- * التعقيد الزمني: O(1) — 8 خطوط × 3 خلايا = 24 مقارنة ثابتة
- *
- * @param board اللوحة الحالية بعد تطبيق الحركة
- * @returns كائن يحتوي على hasWinner، winner، وwinningLine
- */
-checkWinner(board: Cell[][]): WinnerCheckResult {
-  for (const line of WIN_LINES) {
-    const [[r0, c0], [r1, c1], [r2, c2]] = line;
+// ── تطبيق الحركة على اللوحة ───────────────────────────────────────────
+const newBoard     = this.cloneBoard(state.board);   // deep clone أولاً
+newBoard[row][col] = state.currentPlayer;            // وضع العلامة
+const newMoveCount = state.moveCount + 1;
 
-    const first  = board[r0][c0];
-    const second = board[r1][c1];
-    const third  = board[r2][c2];
+// ── ★ فحص الفوز (8 خطوط محتملة) بعد كل حركة ─────────────────────────
+const winResult = this.checkWinner(newBoard);
 
-    // الخلية الأولى فارغة → هذا الخط لا يمكن أن يفوز
-    if (first === null) continue;
+if (winResult.hasWinner) {
+  const newStatus = state.currentPlayer === 'X'
+    ? TicTacToeStatus.X_WON
+    : TicTacToeStatus.O_WON;
 
-    // الخلايا الثلاث متطابقة → فائز!
-    if (first === second && first === third) {
-      return {
-        hasWinner  : true,
-        winner     : first as Player,
-        winningLine: line as [number, number][],
-      };
-    }
-  }
-
-  // لم يُعثَر على فائز
-  return { hasWinner: false, winner: null, winningLine: null };
+  return {
+    board        : newBoard,
+    currentPlayer: state.currentPlayer,   // يبقى نفس اللاعب (الفائز)
+    status       : newStatus,
+    winner       : winResult.winner,
+    winningLine  : winResult.winningLine, // الخلايا الثلاث للتمييز بصرياً
+    moveCount    : newMoveCount,
+  };
 }
+
+// ── فحص التعادل (O(1) باستخدام moveCount) ──────────────────────────────
+if (newMoveCount === TOTAL_CELLS) {
+  return {
+    board        : newBoard,
+    currentPlayer: state.currentPlayer,
+    status       : TicTacToeStatus.DRAW,
+    winner       : null,
+    winningLine  : null,
+    moveCount    : newMoveCount,
+  };
+}
+
+// ── اللعبة مستمرة — تبديل الدور ────────────────────────────────────────
+return {
+  board        : newBoard,
+  currentPlayer: this.switchPlayer(state.currentPlayer),
+  status       : TicTacToeStatus.PLAYING,
+  winner       : null,
+  winningLine  : null,
+  moveCount    : newMoveCount,
+};
